@@ -10,37 +10,60 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-deep: #071914;
-      --bg-card: #0c261f;
+      --bg-deep: #051611;
+      --bg-card: #09231b;
       --gold: #d4af37;
       --gold-light: #f3e5ab;
       --emerald-glow: #10b981;
     }
     body {
       font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at top, #0f3329 0%, #061410 100%);
+      background: radial-gradient(circle at top, #0d382c 0%, #04100c 100%);
       color: #f4f1ea;
       min-height: 100vh;
       overflow-x: hidden;
       -webkit-tap-highlight-color: transparent;
+      position: relative;
+    }
+    /* Фоновые золотые искры */
+    #particles {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
     }
     .font-serif-title {
       font-family: 'Cormorant Garamond', serif;
     }
-    .gold-border {
-      border: 1px solid rgba(212, 175, 55, 0.35);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(243, 229, 171, 0.15);
+    .art-deco-frame {
+      border: 2px solid #d4af37;
+      box-shadow: 0 0 0 4px #051611, 0 0 0 6px rgba(212, 175, 55, 0.35), 0 15px 40px rgba(0, 0, 0, 0.6);
+      position: relative;
+    }
+    .art-deco-frame::before {
+      content: '';
+      position: absolute;
+      top: 4px; left: 4px; right: 4px; bottom: 4px;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      pointer-events: none;
     }
     .gold-btn {
       background: linear-gradient(135deg, #d4af37 0%, #b88c22 100%);
-      color: #071914;
+      color: #051611;
       font-weight: 700;
-      transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2);
+      transition: all 0.15s ease;
     }
-    .gold-btn:hover { box-shadow: 0 0 22px rgba(212, 175, 55, 0.45); }
-    .gold-btn:active { transform: scale(0.97); }
+    .gold-btn:hover {
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.5);
+      transform: translateY(-1px);
+    }
+    .gold-btn:active {
+      transform: translateY(1px);
+    }
     .keypad-btn {
-      background: rgba(16, 48, 39, 0.9);
+      background: rgba(16, 48, 39, 0.85);
       border: 1px solid rgba(212, 175, 55, 0.3);
       color: #f3e5ab;
       transition: all 0.1s ease;
@@ -48,211 +71,256 @@
     }
     .keypad-btn:active {
       background: #d4af37;
-      color: #071914;
+      color: #051611;
       transform: scale(0.93);
     }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-10px); }
-      40% { transform: translateX(10px); }
-      60% { transform: translateX(-8px); }
-      80% { transform: translateX(8px); }
+    .lock-dial {
+      background: linear-gradient(180deg, #181818 0%, #303030 50%, #181818 100%);
+      border: 2px solid #d4af37;
+      box-shadow: inset 0 3px 8px rgba(0,0,0,0.8), 0 4px 10px rgba(0,0,0,0.5);
     }
-    .animate-shake { animation: shake 0.35s ease; }
-    .hidden { display: none !important; }
-    .code-slot {
-      background: #05110d;
-      border: 1px solid rgba(212, 175, 55, 0.4);
-      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.7);
-    }
-    .code-slot.filled {
+    .lock-dial.guessed {
       border-color: #10b981;
-      color: #f3e5ab;
-      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45), inset 0 2px 6px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.5), inset 0 3px 8px rgba(0,0,0,0.8);
+      color: #10b981;
     }
-    .code-slot.error {
-      border-color: #ef4444;
-      background: rgba(127, 29, 29, 0.45);
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
     }
+    .pulse-amber {
+      animation: pulse-glow 2s infinite ease-in-out;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="flex flex-col items-center justify-center p-4">
+<body class="flex flex-col items-center justify-center p-4 relative min-h-screen">
 
-  <!-- ВЕРХНИЙ БАР -->
-  <header class="w-full max-w-5xl flex items-center justify-between mb-4 px-2">
-    <div class="flex items-center gap-2">
-      <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
-      <span class="text-xs uppercase tracking-[0.25em] text-[#d4af37]">Secret Club</span>
-    </div>
-    <div id="conn-status" class="text-xs text-emerald-300/80">Подключение…</div>
-  </header>
+  <!-- Анимированный фон -->
+  <canvas id="particles"></canvas>
 
-  <!-- 1. ЭКРАН СОЗДАНИЯ ИГРЫ (ВЕДУЩИЙ) -->
-  <section id="view-setup" class="w-full max-w-4xl grid md:grid-cols-2 gap-8 items-center">
-    <div>
-      <p class="text-xs uppercase tracking-[0.22em] text-[#d4af37] mb-2">Интерактив для всего зала</p>
-      <h1 class="font-serif-title text-5xl sm:text-6xl font-bold leading-none text-[#f3e5ab] mb-4">
-        Секретный<br/>чемоданчик
-      </h1>
-      <p class="text-emerald-100/75 text-sm sm:text-base mb-6 leading-relaxed">
-        За шестью цифрами скрывается главный приз. Гости сканируют QR-код, вводят ник и пытаются первыми подобрать шифр. Любая ошибка сбрасывает попытку в ноль.
-      </p>
+  <div class="w-full max-w-5xl z-10 flex flex-col items-center">
+    <!-- ВЕРХНИЙ БАР -->
+    <header class="w-full flex items-center justify-between mb-6 px-2">
+      <div class="flex items-center gap-2">
+        <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+        <span class="text-xs uppercase tracking-[0.3em] text-[#d4af37] font-semibold">SECRET CLUB • PRIVATE EVENT</span>
+      </div>
+      <div id="conn-status" class="text-xs text-emerald-300/80 font-mono">Подключение…</div>
+    </header>
 
-      <div class="gold-border bg-[#0c261f]/90 rounded-2xl p-6 space-y-4">
+    <!-- 1. ЭКРАН СОЗДАНИЯ ИГРЫ (ВЕДУЩИЙ) -->
+    <section id="view-setup" class="w-full grid md:grid-cols-2 gap-8 items-center">
+      <div class="space-y-6">
         <div>
-          <label class="block text-xs uppercase tracking-wider text-emerald-200/70 mb-1.5">Название вечера</label>
-          <input id="input-title" type="text" value="Secret Club" class="w-full bg-[#061511] border border-[#d4af37]/30 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#d4af37]" />
-        </div>
-        <div>
-          <label class="block text-xs uppercase tracking-wider text-emerald-200/70 mb-1.5">Что внутри? (скрыто от гостей)</label>
-          <input id="input-prize" type="text" placeholder="Например, главный приз вечера" class="w-full bg-[#061511] border border-[#d4af37]/30 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#d4af37]" />
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs uppercase tracking-wider text-emerald-200/70">Секретный код (6 цифр)</label>
-            <button id="btn-gen-code" type="button" class="text-xs text-[#d4af37] hover:underline">Случайный код</button>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d4af37]/10 border border-[#d4af37]/30 text-xs uppercase tracking-[0.2em] text-[#f3e5ab] mb-3">
+            ✨ Интерактив для 120 гостей
           </div>
-          <div class="relative">
-            <input id="input-code" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" class="w-full bg-[#061511] border border-[#d4af37]/30 rounded-xl px-4 py-3 text-lg tracking-[0.5em] text-center font-mono focus:outline-none focus:border-[#d4af37]" />
-            <button id="btn-toggle-code" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-emerald-300/70 hover:text-[#f3e5ab]">Показать</button>
+          <h1 class="font-serif-title text-5xl sm:text-6xl font-bold leading-tight text-[#f3e5ab] mb-3">
+            Секретный<br/><span class="text-[#d4af37]">чемоданчик</span>
+          </h1>
+          <p class="text-emerald-100/75 text-sm sm:text-base leading-relaxed">
+            Шестизначный шифр скрывает главный приз вечера. Гости сканируют QR-код и пытаются взломать замок прямо со своих телефонов в реальном времени. Любая неверная цифра сбрасывает код.
+          </p>
+        </div>
+
+        <div class="art-deco-frame bg-[#09231b]/95 rounded-2xl p-6 space-y-4">
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-[#d4af37] mb-1.5 font-medium">Название вечера</label>
+            <input id="input-title" type="text" value="Secret Club" class="w-full bg-[#051611] border border-[#d4af37]/30 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#d4af37] text-white" />
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-[#d4af37] mb-1.5 font-medium">Что внутри чемодана? (скрыто)</label>
+            <input id="input-prize" type="text" placeholder="Например, винтажный виски / секретный приз" class="w-full bg-[#051611] border border-[#d4af37]/30 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#d4af37] text-white" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs uppercase tracking-wider text-[#d4af37] font-medium">Задать секретный код (6 цифр)</label>
+              <button id="btn-gen-code" type="button" class="text-xs text-[#f3e5ab] hover:underline">Случайный код</button>
+            </div>
+            <div class="relative">
+              <input id="input-code" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" class="w-full bg-[#051611] border border-[#d4af37]/30 rounded-xl px-4 py-3 text-lg tracking-[0.5em] text-center font-mono focus:outline-none focus:border-[#d4af37] text-white" />
+              <button id="btn-toggle-code" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-emerald-300/70 hover:text-[#f3e5ab]">Показать</button>
+            </div>
+          </div>
+          <button id="btn-create-game" class="gold-btn w-full py-3.5 rounded-xl text-xs uppercase tracking-widest font-bold">
+            Создать игру и открыть доступ →
+          </button>
+          <p id="setup-error" class="text-red-400 text-xs text-center hidden"></p>
+        </div>
+      </div>
+
+      <!-- Главный визуальный блок (Картинка чемодана в ар-деко раме) -->
+      <div class="flex flex-col items-center justify-center">
+        <div class="art-deco-frame rounded-2xl overflow-hidden bg-[#051611] w-full max-w-md aspect-[4/3] relative group">
+          <img src="suitcase.jpg" alt="Secret Suitcase" class="w-full h-full object-cover opacity-85 group-hover:scale-105 transition duration-700" onerror="this.src='https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=600'; this.style.opacity=0.6;">
+          <div class="absolute inset-0 bg-gradient-to-t from-[#051611] via-transparent to-black/40"></div>
+          <div class="absolute bottom-4 left-4 right-4 bg-black/60 backdrop-blur-md border border-[#d4af37]/30 p-3.5 rounded-xl text-center">
+            <span class="text-[10px] uppercase tracking-[0.25em] text-[#d4af37] block mb-1">Охраняемый объект</span>
+            <span class="font-serif-title text-base text-[#f3e5ab] font-bold">Кейс запечатан • 6-значный замок</span>
           </div>
         </div>
-        <button id="btn-create-game" class="gold-btn w-full py-3.5 rounded-xl text-sm uppercase tracking-widest">
-          Создать игру →
-        </button>
-        <p id="setup-error" class="text-red-400 text-xs text-center hidden"></p>
       </div>
-    </div>
+    </section>
 
-    <!-- Визуальный SVG-чемоданчик -->
-    <div class="hidden md:flex flex-col items-center justify-center p-6">
-      <div class="gold-border rounded-3xl p-8 bg-[#0b231c]/80 w-full flex flex-col items-center">
-        <svg viewBox="0 0 260 190" class="w-full max-w-xs drop-shadow-2xl">
-          <rect x="85" y="18" width="90" height="32" rx="12" fill="none" stroke="#d4af37" stroke-width="8"/>
-          <rect x="18" y="42" width="224" height="132" rx="18" fill="#103027" stroke="#d4af37" stroke-width="4"/>
-          <rect x="26" y="50" width="208" height="116" rx="13" fill="none" stroke="#d4af37" stroke-opacity="0.3" stroke-width="1.5"/>
-          <rect x="18" y="42" width="28" height="28" rx="6" fill="#d4af37" fill-opacity="0.85"/>
-          <rect x="214" y="42" width="28" height="28" rx="6" fill="#d4af37" fill-opacity="0.85"/>
-          <rect x="18" y="146" width="28" height="28" rx="6" fill="#d4af37" fill-opacity="0.85"/>
-          <rect x="214" y="146" width="28" height="28" rx="6" fill="#d4af37" fill-opacity="0.85"/>
-          <rect x="64" y="92" width="132" height="40" rx="8" fill="#061410" stroke="#d4af37" stroke-width="2.5"/>
-          <g fill="#f3e5ab" font-family="monospace" font-size="18" font-weight="bold" text-anchor="middle">
-            <text x="80" y="118">0</text><text x="100" y="118">0</text><text x="120" y="118">0</text>
-            <text x="140" y="118">0</text><text x="160" y="118">0</text><text x="180" y="118">0</text>
-          </g>
-        </svg>
-        <p class="text-xs tracking-[0.2em] uppercase text-[#d4af37]/80 mt-4">Код виден только ведущему</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2. ЭКРАН ОРГАНИЗАТОРА (НА БОЛЬШОЙ ЭКРАН) -->
-  <section id="view-host" class="w-full max-w-5xl hidden space-y-5">
-    <div class="gold-border bg-[#0c261f]/95 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-3">
-          <h2 id="host-title" class="font-serif-title text-3xl sm:text-4xl font-bold text-[#f3e5ab]">Secret Club</h2>
-          <span id="host-status-badge" class="text-[11px] uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Ожидание</span>
+    <!-- 2. ЭКРАН ОРГАНИЗАТОРА (ДЛЯ БОЛЬШОГО ЭКРАНА) -->
+    <section id="view-host" class="w-full hidden space-y-6">
+      <!-- Шапка панели -->
+      <div class="art-deco-frame bg-[#09231b]/95 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3">
+            <h2 id="host-title" class="font-serif-title text-3xl sm:text-4xl font-bold text-[#f3e5ab]">Secret Club</h2>
+            <span id="host-status-badge" class="text-[11px] uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Ожидание</span>
+          </div>
+          <p class="text-xs text-emerald-200/70 mt-1">
+            Код комнаты: <span id="host-room-id" class="font-mono text-[#d4af37] font-bold"></span> • Игроков: <span id="host-player-count" class="font-bold text-white">0</span>
+          </p>
         </div>
-        <p class="text-xs text-emerald-200/70 mt-1">
-          Код комнаты: <span id="host-room-id" class="font-mono text-[#d4af37] font-bold"></span> • Игроков: <span id="host-player-count" class="font-bold text-white">0</span>
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-start-game" class="gold-btn px-6 py-2.5 rounded-xl text-xs uppercase tracking-widest">Старт игры</button>
-        <button id="btn-reset-round" class="px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider bg-emerald-950 border border-[#d4af37]/30 hover:border-[#d4af37]">Сбросить раунд</button>
-        <button id="btn-reveal-prize" class="px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider bg-emerald-950 border border-[#d4af37]/30 hover:border-[#d4af37]">Показать приз</button>
-        <button id="btn-new-room" class="px-3 py-2.5 rounded-xl text-xs text-emerald-300/60 hover:text-white">Выход</button>
-      </div>
-    </div>
-
-    <!-- Баннер победителя -->
-    <div id="winner-banner" class="hidden gold-border rounded-2xl p-6 bg-gradient-to-r from-emerald-900/90 via-[#154734] to-emerald-900/90 text-center">
-      <p class="text-xs uppercase tracking-[0.3em] text-[#d4af37] mb-1">Замок взломан!</p>
-      <h3 id="winner-name" class="font-serif-title text-4xl sm:text-5xl font-bold text-[#f3e5ab]"></h3>
-      <p id="winner-prize-text" class="text-emerald-200 mt-2 text-lg hidden"></p>
-    </div>
-
-    <div class="grid md:grid-cols-3 gap-5">
-      <!-- QR-код -->
-      <div class="gold-border bg-[#0c261f]/90 rounded-2xl p-6 flex flex-col items-center justify-center text-center">
-        <p class="text-xs uppercase tracking-[0.2em] text-[#d4af37] mb-4">Сканируй и входи</p>
-        <div id="qrcode-box" class="bg-white p-3 rounded-xl shadow-lg"></div>
-        <p id="join-url-preview" class="text-[10px] text-emerald-200/60 break-all mt-3 max-w-[220px]"></p>
-        <button id="btn-copy-link" class="mt-3 text-xs text-[#d4af37] border border-[#d4af37]/40 rounded-lg px-3 py-1.5 hover:bg-[#d4af37]/10">Скопировать ссылку</button>
-      </div>
-
-      <!-- Живой прогресс -->
-      <div class="md:col-span-2 gold-border bg-[#0c261f]/90 rounded-2xl p-6 flex flex-col">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-sm uppercase tracking-[0.2em] text-[#d4af37]">Прогресс участников в реальном времени</h3>
-          <span class="text-xs text-emerald-300/60">Угадано цифр из 6</span>
-        </div>
-        <div id="players-list" class="space-y-3 max-h-[380px] overflow-y-auto pr-1">
-          <p class="text-sm text-emerald-200/50 text-center py-10">Пока никто не подключился. Покажите QR-код залу.</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-start-game" class="gold-btn px-6 py-2.5 rounded-xl text-xs uppercase tracking-widest font-bold">Старт игры</button>
+          <button id="btn-reset-round" class="px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider bg-[#051611] border border-[#d4af37]/30 hover:border-[#d4af37]">Сбросить раунд</button>
+          <button id="btn-reveal-prize" class="px-4 py-2.5 rounded-xl text-xs uppercase tracking-wider bg-[#051611] border border-[#d4af37]/30 hover:border-[#d4af37]">Показать приз</button>
+          <button id="btn-new-room" class="px-3 py-2.5 rounded-xl text-xs text-emerald-300/60 hover:text-white">Выход</button>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- 3. ЭКРАН ГОСТЯ (ТЕЛЕФОН) -->
-  <section id="view-player-join" class="w-full max-w-sm hidden">
-    <div class="gold-border bg-[#0c261f]/95 rounded-2xl p-7 text-center">
-      <p class="text-xs uppercase tracking-[0.25em] text-[#d4af37] mb-1">Вход в клуб</p>
-      <h2 id="player-room-title" class="font-serif-title text-4xl font-bold text-[#f3e5ab] mb-6">Secret Club</h2>
-      <input id="input-nickname" type="text" maxlength="20" placeholder="Ваш никнейм" class="w-full bg-[#061511] border border-[#d4af37]/40 rounded-xl px-4 py-3.5 text-center text-base mb-4 focus:outline-none focus:border-[#d4af37]" />
-      <button id="btn-join-room" class="gold-btn w-full py-3.5 rounded-xl text-sm uppercase tracking-widest">Войти в игру</button>
-      <p id="join-error" class="text-red-400 text-xs mt-3 hidden"></p>
-    </div>
-  </section>
+      <!-- Визуальный кодовый замок с цифрами -->
+      <div class="art-deco-frame bg-[#09231b]/90 rounded-2xl p-6 flex flex-col items-center">
+        <p class="text-xs uppercase tracking-[0.25em] text-[#d4af37] mb-4">Состояние кодового замка чемодана</p>
+        <div class="flex justify-center gap-3 md:gap-4 flex-wrap max-w-2xl w-full">
+          <!-- 6 дисков замка -->
+          <div class="lock-dial w-16 h-24 rounded-xl flex flex-col items-center justify-center text-3xl font-mono font-bold text-gray-500 transition-all duration-300" id="dial-0">0</div>
+          <div class="lock-dial w-16 h-24 rounded-xl flex flex-col items-center justify-center text-3xl font-mono font-bold text-gray-500 transition-all duration-300" id="dial-1">0</div>
+          <div class="lock-dial w-16 h-24 rounded-xl flex flex-col items-center justify-center text-3xl font-mono font-bold text-gray-500 transition-all duration-300" id="dial-2">0</div>
+          <div class="lock-dial w-16 h-24 rounded-xl flex flex-col items-center justify-center text-3xl font-mono font-bold text-gray-500 transition-all duration-300" id="dial-3">0</div>
+          <div class="lock-dial w-16 h-24 rounded-xl flex flex-col items-center justify-center text-3xl font-mono font-bold text-gray-500 transition-all duration-300" id="dial-4">0</div>
+          <div class="lock-dial w-16 h-24 rounded-xl flex flex-col items-center justify-center text-3xl font-mono font-bold text-gray-500 transition-all duration-300" id="dial-5">0</div>
+        </div>
+        <p id="lock-hint" class="text-xs text-emerald-300/60 mt-3 font-mono">Шифр: подбирается гостями…</p>
+      </div>
 
-  <section id="view-player-game" class="w-full max-w-sm hidden space-y-4">
-    <div class="text-center">
-      <p class="text-xs uppercase tracking-[0.22em] text-[#d4af37]">Игрок: <span id="my-nickname-label" class="text-white"></span></p>
-      <p id="player-status-text" class="text-sm text-emerald-200/80 mt-1">Ожидание старта от ведущего…</p>
-    </div>
+      <!-- Баннер победителя -->
+      <div id="winner-banner" class="hidden art-deco-frame rounded-2xl p-6 bg-gradient-to-r from-emerald-900/90 via-[#154734] to-emerald-900/90 text-center">
+        <p class="text-xs uppercase tracking-[0.3em] text-[#d4af37] mb-1">ЗАМОК ОТКРЫТ! ПОБЕДИТЕЛЬ НАЙДЕН!</p>
+        <h3 id="winner-name" class="font-serif-title text-4xl sm:text-5xl font-bold text-[#f3e5ab]"></h3>
+        <p id="winner-prize-text" class="text-emerald-100 mt-2 text-lg hidden font-medium"></p>
+      </div>
 
-    <!-- Ячейки кода -->
-    <div id="code-slots-wrap" class="grid grid-cols-6 gap-2 py-2">
-      <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
-      <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
-      <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
-      <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
-      <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
-      <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
-    </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <!-- QR-код -->
+        <div class="art-deco-frame bg-[#09231b]/90 rounded-2xl p-6 flex flex-col items-center justify-center text-center">
+          <p class="text-xs uppercase tracking-[0.2em] text-[#d4af37] mb-4">Сканируй и входи</p>
+          <div id="qrcode-box" class="bg-white p-3 rounded-xl shadow-lg border-4 border-[#d4af37]"></div>
+          <p id="join-url-preview" class="text-[10px] text-emerald-200/60 break-all mt-3 max-w-[220px] font-mono"></p>
+          <button id="btn-copy-link" class="mt-3 text-xs text-[#d4af37] border border-[#d4af37]/40 rounded-lg px-3 py-1.5 hover:bg-[#d4af37]/10">Скопировать ссылку</button>
+        </div>
 
-    <!-- Сообщение внутри игры -->
-    <div id="player-feedback" class="text-center text-xs h-5 font-medium"></div>
+        <!-- Рейтинг игроков -->
+        <div class="md:col-span-2 art-deco-frame bg-[#09231b]/90 rounded-2xl p-6 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm uppercase tracking-[0.2em] text-[#d4af37] font-semibold">Прогресс участников в реальном времени</h3>
+            <span class="text-xs text-emerald-300/60 font-mono">Угадано цифр</span>
+          </div>
+          <div id="players-list" class="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+            <p class="text-sm text-emerald-200/50 text-center py-10">Пока никто не подключился. Покажите QR-код залу.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <!-- Циферблат -->
-    <div id="keypad" class="grid grid-cols-3 gap-3">
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="1">1</button>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="2">2</button>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="3">3</button>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="4">4</button>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="5">5</button>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="6">6</button>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="7">7</button>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="8">8</button>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="9">9</button>
-      <div class="h-16"></div>
-      <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="0">0</button>
-      <div class="h-16"></div>
-    </div>
+    <!-- 3. ЭКРАН ГОСТЯ (ВХОД) -->
+    <section id="view-player-join" class="w-full max-w-sm hidden">
+      <div class="art-deco-frame bg-[#09231b]/95 rounded-2xl p-7 text-center">
+        <p class="text-xs uppercase tracking-[0.25em] text-[#d4af37] mb-1">SECRET CLUB • GAME</p>
+        <h2 id="player-room-title" class="font-serif-title text-4xl font-bold text-[#f3e5ab] mb-6">Секретный чемоданчик</h2>
+        <input id="input-nickname" type="text" maxlength="20" placeholder="Ваш никнейм" class="w-full bg-[#051611] border border-[#d4af37]/40 rounded-xl px-4 py-3.5 text-center text-base mb-4 focus:outline-none focus:border-[#d4af37] text-white" />
+        <button id="btn-join-room" class="gold-btn w-full py-3.5 rounded-xl text-sm uppercase tracking-widest">Войти в игру</button>
+        <p id="join-error" class="text-red-400 text-xs mt-3 hidden"></p>
+      </div>
+    </section>
 
-    <!-- Баннер победы для игрока -->
-    <div id="player-win-card" class="hidden gold-border bg-emerald-900/90 rounded-2xl p-5 text-center">
-      <p class="text-xs uppercase tracking-[0.2em] text-[#d4af37]">Победа!</p>
-      <p class="font-serif-title text-3xl font-bold text-[#f3e5ab] mt-1">Чемодан открыт!</p>
-    </div>
-  </section>
+    <!-- 4. ЭКРАН ГОСТЯ (ИГРА) -->
+    <section id="view-player-game" class="w-full max-w-sm hidden space-y-4">
+      <div class="text-center">
+        <p class="text-xs uppercase tracking-[0.22em] text-[#d4af37]">Агент: <span id="my-nickname-label" class="text-white font-bold"></span></p>
+        <p id="player-status-text" class="text-sm text-emerald-200/80 mt-1">Ожидание старта от ведущего…</p>
+      </div>
+
+      <!-- Ячейки кода -->
+      <div id="code-slots-wrap" class="grid grid-cols-6 gap-2 py-2">
+        <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
+        <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
+        <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
+        <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
+        <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
+        <div class="code-slot h-14 rounded-xl flex items-center justify-center text-2xl font-mono font-bold">•</div>
+      </div>
+
+      <div id="player-feedback" class="text-center text-xs h-5 font-medium"></div>
+
+      <!-- Клавиатура -->
+      <div id="keypad" class="grid grid-cols-3 gap-3">
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="1">1</button>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="2">2</button>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="3">3</button>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="4">4</button>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="5">5</button>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="6">6</button>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="7">7</button>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="8">8</button>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="9">9</button>
+        <div class="h-16"></div>
+        <button class="keypad-btn h-16 rounded-2xl text-2xl font-semibold" data-digit="0">0</button>
+        <div class="h-16"></div>
+      </div>
+
+      <!-- Баннер победы -->
+      <div id="player-win-card" class="hidden art-deco-frame bg-emerald-900/90 rounded-2xl p-5 text-center">
+        <p class="text-xs uppercase tracking-[0.2em] text-[#d4af37]">Победа!</p>
+        <p class="font-serif-title text-3xl font-bold text-[#f3e5ab] mt-1">Чемодан взломан!</p>
+      </div>
+    </section>
+  </div>
 
   <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
-    // Прямое подключение к вашей рабочей базе Realtime Database
+    // Анимация частиц
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let pts = [];
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    for(let i=0; i<45; i++) {
+      pts.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        r: Math.random()*1.8 + 0.6,
+        vy: -(Math.random()*0.5 + 0.2),
+        vx: (Math.random()-0.5)*0.3,
+        a: Math.random()
+      });
+    }
+    function anim() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = 'rgba(212, 175, 55, 0.4)';
+      pts.forEach(p => {
+        p.y += p.vy; p.x += p.vx;
+        if(p.y < -10) p.y = canvas.height + 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fill();
+      });
+      requestAnimationFrame(anim);
+    }
+    anim();
+
+    // Firebase
     const DB_URL = "https://game-welcome-default-rtdb.firebaseio.com";
     firebase.initializeApp({ databaseURL: DB_URL });
     const db = firebase.database();
@@ -260,15 +328,14 @@
     const connStatus = document.getElementById("conn-status");
     db.ref(".info/connected").on("value", (snap) => {
       if (snap.val() === true) {
-        connStatus.textContent = "Онлайн • синхронизация активна";
+        connStatus.textContent = "Связь активна • Онлайн";
         connStatus.className = "text-xs text-emerald-400";
       } else {
-        connStatus.textContent = "Подключение к серверу…";
+        connStatus.textContent = "Поиск сервера…";
         connStatus.className = "text-xs text-amber-300";
       }
     });
 
-    // Простые звуковые эффекты через Web Audio API
     let audioCtx;
     function beep(freq = 600, dur = 0.08, type = "sine") {
       try {
@@ -361,7 +428,7 @@
       document.getElementById("join-url-preview").textContent = joinUrl;
       const qrBox = document.getElementById("qrcode-box");
       qrBox.innerHTML = "";
-      new QRCode(qrBox, { text: joinUrl, width: 190, height: 190, colorDark: "#071914", colorLight: "#ffffff" });
+      new QRCode(qrBox, { text: joinUrl, width: 180, height: 180, colorDark: "#051611", colorLight: "#ffffff" });
 
       document.getElementById("btn-copy-link").onclick = () => {
         navigator.clipboard.writeText(joinUrl);
@@ -376,6 +443,8 @@
         document.getElementById("host-title").textContent = data.title || "Secret Club";
         const badge = document.getElementById("host-status-badge");
         const startBtn = document.getElementById("btn-start-game");
+        const code = String(data.code || "000000");
+
         if (data.status === "waiting") {
           badge.textContent = "Ожидание";
           badge.className = "text-[11px] uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
@@ -394,7 +463,7 @@
         const prizeText = document.getElementById("winner-prize-text");
         if (data.winner) {
           if (winBanner.classList.contains("hidden")) {
-            confetti({ particleCount: 120, spread: 80, origin: { y: 0.55 } });
+            confetti({ particleCount: 140, spread: 80, origin: { y: 0.55 } });
             beep(523, 0.15); setTimeout(() => beep(659, 0.15), 140); setTimeout(() => beep(784, 0.35), 280);
           }
           winBanner.classList.remove("hidden");
@@ -409,10 +478,22 @@
           prizeText.classList.add("hidden");
         }
 
-        // Список игроков
+        // Обновление состояния дисков кодового замка на экране ведущего
         const playersObj = data.players || {};
         const list = Object.values(playersObj).sort((a, b) => (b.progress || 0) - (a.progress || 0));
         document.getElementById("host-player-count").textContent = list.length;
+
+        const maxProgress = list.length > 0 ? Math.max(...list.map(p => p.progress || 0)) : 0;
+        for (let i = 0; i < 6; i++) {
+          const dial = document.getElementById(`dial-${i}`);
+          if (i < maxProgress) {
+            dial.textContent = code[i];
+            dial.classList.add("guessed");
+          } else {
+            dial.textContent = "0";
+            dial.classList.remove("guessed");
+          }
+        }
 
         const container = document.getElementById("players-list");
         if (list.length === 0) {
@@ -427,7 +508,7 @@
               <div class="flex items-center justify-between bg-[#071a15] border border-[#d4af37]/20 rounded-xl px-4 py-3">
                 <div class="flex items-center gap-3 min-w-0">
                   <span class="font-medium text-sm truncate ${prog === 6 ? 'text-[#f3e5ab]' : 'text-white'}">${escapeHtml(p.name)}</span>
-                  ${prog === 6 ? '<span class="text-[10px] px-2 py-0.5 rounded bg-[#d4af37] text-[#071914] font-bold">ПОБЕДА</span>' : ''}
+                  ${prog === 6 ? '<span class="text-[10px] px-2 py-0.5 rounded bg-[#d4af37] text-[#051611] font-bold">ПОБЕДА</span>' : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">${dots}</div>
               </div>
