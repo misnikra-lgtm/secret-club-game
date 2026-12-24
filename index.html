@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Секретный чемоданчик — Secret Club</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti for Winner Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', '"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Inter"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#060c0a',
+                        emeraldDark: '#0a1915',
+                        emeraldCard: '#0f241e',
+                        emeraldBorder: '#1d4036',
+                        gold: '#d4af37',
+                        goldLight: '#f3e5ab',
+                        goldDark: '#9e7f1c',
+                        pearl: '#f5f2eb',
+                    },
+                    boxShadow: {
+                        'gold-glow': '0 0 25px rgba(212, 175, 55, 0.25)',
+                        'gold-strong': '0 0 40px rgba(212, 175, 55, 0.45)',
+                        'emerald-deep': '0 20px 50px rgba(0, 0, 0, 0.65)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom animations and luxury textures */
+        body {
+            background-color: #060c0a;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(16, 48, 39, 0.45) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(212, 175, 55, 0.08) 0%, transparent 45%);
+            color: #f5f2eb;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .gold-text {
+            background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 50%, #aa8622 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gold-btn {
+            background: linear-gradient(135deg, #d4af37 0%, #b59225 100%);
+            color: #060c0a;
+            transition: all 0.25s ease;
+        }
+        .gold-btn:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 0 25px rgba(212, 175, 55, 0.4);
+            transform: translateY(-1px);
+        }
+        .gold-btn:active {
+            transform: translateY(1px);
+        }
+
+        .glass-panel {
+            background: rgba(15, 36, 30, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shakeError 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes slotPop {
+            0% { transform: scale(0.85); }
+            50% { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: slotPop 0.25s ease-out;
+        }
+
+        @keyframes pulseSlow {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 2.8s infinite ease-in-out;
+        }
+
+        @keyframes floatBriefcase {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatBriefcase 4s ease-in-out infinite;
+        }
+
+        /* Lock lid opening animation */
+        .suitcase-lid {
+            transform-origin: 50% 45%;
+            transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+        }
+        .suitcase-unlocked .suitcase-lid {
+            transform: translateY(-18px) scaleY(0.85);
+            filter: drop-shadow(0 0 18px rgba(212, 175, 55, 0.8));
+        }
+
+        .keypad-btn {
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        .keypad-btn:active {
+            transform: scale(0.93);
+            background: rgba(212, 175, 55, 0.25);
+            border-color: #d4af37;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #060c0a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1d4036;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4af37;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-gold selection:text-obsidian">
+
+    <!-- Global Toast Notification (No alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Header Bar -->
+    <header class="w-full border-b border-gold/15 bg-obsidian/70 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href = window.location.pathname">
+                <div class="w-8 h-8 rounded-full border border-gold/50 flex items-center justify-center bg-emeraldCard text-gold">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+                <span class="font-serif text-lg sm:text-xl tracking-wide gold-text font-semibold">Секретный чемоданчик</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span class="hidden sm:inline-block text-[11px] uppercase tracking-[0.2em] text-goldLight/60">Secret Club Edition</span>
+                <button id="mute-toggle-btn" class="p-2 rounded-full border border-emeraldBorder hover:border-gold/50 bg-emeraldCard/80 text-goldLight transition" title="Звуковые эффекты">
+                    <!-- Sound On Icon -->
+                    <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <!-- Sound Off Icon -->
+                    <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+        <!-- ========================================= -->
+        <!-- VIEW 1: LANDING / START SCREEN            -->
+        <!-- ========================================= -->
+        <section id="view-landing" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center min-h-[75vh]">
+                <!-- Left Column: Title & Organizer Form -->
+                <div class="lg:col-span-6 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-gold/30 bg-emeraldCard/60 text-gold text-xs uppercase tracking-[0.18em]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span>
+                        Интерактивная игра для всего зала
+                    </div>
+
+                    <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl leading-tight font-semibold text-pearl">
+                        Секретный<br><span class="gold-text italic">чемоданчик</span>
+                    </h1>
+
+                    <p class="text-pearl/70 text-base sm:text-lg max-w-lg font-light leading-relaxed">
+                        За шестью цифрами скрывается главный приз. Кто первым откроет замок?
+                    </p>
+
+                    <!-- Steps indicator -->
+                    <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs text-pearl/60 pt-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-gold font-semibold">01</span> Загадайте код
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-gold font-semibold">02</span> Пригласите гостей
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-gold font-semibold">03</span> Вручите приз
+                        </div>
+                    </div>
+
+                    <!-- Organizer Form Card -->
+                    <div class="glass-panel rounded-2xl p-6 sm:p-7 shadow-emerald-deep space-y-5">
+                        <form id="create-game-form" class="space-y-4">
+                            <div>
+                                <label for="input-event-name" class="block text-xs uppercase tracking-wider text-goldLight/80 mb-1.5">Название вечера</label>
+                                <input id="input-event-name" type="text" required value="Secret Club" placeholder="Например, Secret Club"
+                                    class="w-full rounded-xl bg-obsidian/80 border border-emeraldBorder focus:border-gold px-4 py-3 text-pearl placeholder:text-pearl/30 outline-none transition">
+                            </div>
+
+                            <div>
+                                <label for="input-prize" class="block text-xs uppercase tracking-wider text-goldLight/80 mb-1.5">
+                                    Что внутри? <span class="text-pearl/40 normal-case">(видно только организатору до финала)</span>
+                                </label>
+                                <input id="input-prize" type="text" placeholder="Например, сертификат на уикенд или бутылка редкого виски"
+                                    class="w-full rounded-xl bg-obsidian/80 border border-emeraldBorder focus:border-gold px-4 py-3 text-pearl placeholder:text-pearl/30 outline-none transition">
+                            </div>
+
+                            <div>
+                                <label for="input-secret-code" class="block text-xs uppercase tracking-wider text-goldLight/80 mb-1.5">Ваш секретный код (6 цифр)</label>
+                                <div class="relative">
+                                    <input id="input-secret-code" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="Шесть цифр от 0 до 9"
+                                        class="w-full rounded-xl bg-obsidian/80 border border-emeraldBorder focus:border-gold px-4 py-3 pr-12 text-pearl tracking-[0.35em] font-mono text-lg placeholder:tracking-normal placeholder:font-sans placeholder:text-sm placeholder:text-pearl/30 outline-none transition">
+                                    <button type="button" id="toggle-code-visibility" class="absolute right-3 top-1/2 -translate-y-1/2 text-pearl/50 hover:text-gold transition p-1">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div class="flex justify-between items-center mt-1.5">
+                                    <span class="text-[11px] text-pearl/40">Код виден только вам. Гости играют без регистрации.</span>
+                                    <button type="button" id="generate-random-code" class="text-[11px] text-gold hover:underline">Случайный код</button>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="btn-create-game" class="w-full gold-btn font-semibold py-3.5 px-6 rounded-xl text-base flex items-center justify-center gap-2 shadow-gold-glow mt-2">
+                                <span>Создать игру</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                </svg>
+                            </button>
+                        </form>
+
+                        <!-- Guest manual join divider -->
+                        <div class="pt-4 border-t border-emeraldBorder/70 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <span class="text-xs text-pearl/50">Уже знаете код комнаты?</span>
+                            <button type="button" id="btn-open-guest-join" class="text-xs font-medium text-gold hover:text-goldLight border border-gold/35 hover:border-gold rounded-lg px-4 py-2 transition">
+                                Войти как гость (по коду комнаты)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Luxury Briefcase SVG Illustration -->
+                <div class="lg:col-span-6 flex flex-col items-center justify-center">
+                    <div class="relative w-full max-w-md aspect-square rounded-[2.5rem] bg-gradient-to-b from-emeraldCard/80 to-obsidian/90 border border-gold/25 flex flex-col items-center justify-center p-8 shadow-emerald-deep">
+                        <!-- Subtle radial aura -->
+                        <div class="absolute inset-0 rounded-[2.5rem] bg-[radial-gradient(circle_at_center,rgba(212,175,55,0.14)_0%,transparent_65%)] pointer-events-none"></div>
+
+                        <!-- Luxury SVG Suitcase -->
+                        <div class="w-full max-w-[320px] animate-float relative z-10">
+                            <svg viewBox="0 0 360 260" class="w-full h-auto drop-shadow-[0_25px_35px_rgba(0,0,0,0.85)]">
+                                <defs>
+                                    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#f3e5ab"/>
+                                        <stop offset="50%" stop-color="#d4af37"/>
+                                        <stop offset="100%" stop-color="#8c6d14"/>
+                                    </linearGradient>
+                                    <linearGradient id="leatherGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#14332a"/>
+                                        <stop offset="55%" stop-color="#0b1f19"/>
+                                        <stop offset="100%" stop-color="#06120e"/>
+                                    </linearGradient>
+                                    <linearGradient id="leatherLidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#1c473b"/>
+                                        <stop offset="100%" stop-color="#0d241e"/>
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- Handle -->
+                                <path d="M135 62 C135 32, 225 32, 225 62" fill="none" stroke="url(#goldGrad)" stroke-width="11" stroke-linecap="round"/>
+                                <path d="M135 62 C135 38, 225 38, 225 62" fill="none" stroke="#06120e" stroke-width="2" opacity="0.4"/>
+                                <rect x="122" y="54" width="22" height="14" rx="4" fill="url(#goldGrad)"/>
+                                <rect x="216" y="54" width="22" height="14" rx="4" fill="url(#goldGrad)"/>
+
+                                <!-- Suitcase Body -->
+                                <rect x="28" y="68" width="304" height="168" rx="18" fill="url(#leatherGrad)" stroke="url(#goldGrad)" stroke-width="2.5"/>
+                                <!-- Corner Brass Protectors Bottom -->
+                                <path d="M28 206 L28 218 C28 228 36 236 46 236 L58 236 L58 226 L46 226 C41 226 38 222 38 218 L38 206 Z" fill="url(#goldGrad)"/>
+                                <path d="M332 206 L332 218 C332 228 324 236 314 236 L302 236 L302 226 L314 226 C319 226 322 222 322 218 L322 206 Z" fill="url(#goldGrad)"/>
+
+                                <!-- Suitcase Lid -->
+                                <rect x="28" y="68" width="304" height="58" rx="16" fill="url(#leatherLidGrad)" stroke="url(#goldGrad)" stroke-width="2"/>
+                                <!-- Corner Brass Protectors Top -->
+                                <path d="M28 98 L28 86 C28 76 36 68 46 68 L58 68 L58 78 L46 78 C41 78 38 82 38 86 L38 98 Z" fill="url(#goldGrad)"/>
+                                <path d="M332 98 L332 86 C332 76 324 68 314 68 L302 68 L302 78 L314 78 C319 78 322 82 322 86 L322 98 Z" fill="url(#goldGrad)"/>
+
+                                <!-- Straps -->
+                                <rect x="78" y="68" width="14" height="168" fill="#091713" stroke="rgba(212,175,55,0.4)" stroke-width="1"/>
+                                <rect x="268" y="68" width="14" height="168" fill="#091713" stroke="rgba(212,175,55,0.4)" stroke-width="1"/>
+
+                                <!-- Center 6-Digit Lock Plate -->
+                                <rect x="112" y="108" width="136" height="44" rx="8" fill="#070e0c" stroke="url(#goldGrad)" stroke-width="2.5"/>
+                                <!-- 6 Combination Wheels -->
+                                <g fill="#122822" stroke="#d4af37" stroke-width="0.9">
+                                    <rect x="122" y="117" width="15" height="26" rx="3"/>
+                                    <rect x="141" y="117" width="15" height="26" rx="3"/>
+                                    <rect x="160" y="117" width="15" height="26" rx="3"/>
+                                    <rect x="179" y="117" width="15" height="26" rx="3"/>
+                                    <rect x="198" y="117" width="15" height="26" rx="3"/>
+                                    <rect x="217" y="117" width="15" height="26" rx="3"/>
+                                </g>
+                                <!-- Stars inside wheels -->
+                                <g fill="#f3e5ab" font-family="monospace" font-size="13" text-anchor="middle" font-weight="bold">
+                                    <text x="129.5" y="135">?</text>
+                                    <text x="148.5" y="135">?</text>
+                                    <text x="167.5" y="135">?</text>
+                                    <text x="186.5" y="135">?</text>
+                                    <text x="205.5" y="135">?</text>
+                                    <text x="224.5" y="135">?</text>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <p class="mt-6 text-center font-serif italic text-goldLight/80 text-lg relative z-10">
+                            «Большой приз начинается с маленькой тайны»
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 2: HOST DASHBOARD (BIG HALL SCREEN)  -->
+        <!-- ========================================= -->
+        <section id="view-host" class="hidden space-y-6">
+            <!-- Host Top Banner -->
+            <div class="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-emerald-deep">
+                <div>
+                    <div class="flex items-center gap-3 mb-1">
+                        <span id="host-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                            Ожидание гостей
+                        </span>
+                        <span class="text-xs text-pearl/50">Комната: <strong id="host-room-code" class="text-gold font-mono text-sm tracking-widest">------</strong></span>
+                    </div>
+                    <h2 id="host-event-title" class="font-serif text-2xl sm:text-3xl text-pearl font-semibold">Secret Club</h2>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="btn-host-start" class="gold-btn px-5 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-2 shadow-gold-glow">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <span>Начать игру</span>
+                    </button>
+                    <button id="btn-host-reset" class="px-4 py-2.5 rounded-xl font-medium text-sm border border-emeraldBorder bg-emeraldCard hover:border-gold/50 text-pearl transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>Сбросить раунд</span>
+                    </button>
+                    <button id="btn-host-reveal-prize" class="px-4 py-2.5 rounded-xl font-medium text-sm border border-gold/40 bg-gold/10 hover:bg-gold/20 text-goldLight transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+                        <span>Показать приз</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Prize Hidden/Reveal Strip for Host -->
+            <div id="host-prize-box" class="hidden glass-panel rounded-2xl p-5 border-gold/50 bg-gradient-to-r from-gold/15 via-emeraldCard to-gold/15 text-center">
+                <p class="text-xs uppercase tracking-[0.25em] text-gold mb-1">Содержимое секретного чемоданчика</p>
+                <p id="host-prize-text" class="font-serif text-2xl sm:text-3xl text-pearl font-semibold">—</p>
+            </div>
+
+            <!-- Winner Celebration Overlay Banner (when someone wins) -->
+            <div id="host-winner-banner" class="hidden rounded-2xl p-6 sm:p-8 border-2 border-gold bg-gradient-to-br from-emeraldCard via-obsidian to-emeraldCard shadow-gold-strong text-center relative overflow-hidden">
+                <p class="text-xs uppercase tracking-[0.3em] text-gold mb-2">Замок успешно взломан!</p>
+                <h3 class="font-serif text-3xl sm:text-5xl text-pearl font-bold mb-2">
+                    Победитель: <span id="host-winner-name" class="gold-text">—</span>
+                </h3>
+                <p id="host-winner-time" class="text-pearl/70 text-sm sm:text-base mb-4">Время взлома: —</p>
+                <div class="inline-flex items-center gap-3 px-6 py-3 rounded-xl bg-obsidian/70 border border-gold/40">
+                    <span class="text-xs uppercase tracking-wider text-goldLight/70">Секретный код:</span>
+                    <span id="host-winner-code" class="font-mono text-2xl tracking-[0.3em] text-gold font-bold">------</span>
+                </div>
+            </div>
+
+            <!-- Main Host Grid: Left = Suitcase & QR, Right = Live Leaderboard -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Panel: Centerpiece Suitcase + QR Code -->
+                <div class="lg:col-span-5 flex flex-col gap-6">
+                    <!-- Live Suitcase Card -->
+                    <div id="host-suitcase-card" class="glass-panel rounded-2xl p-6 flex flex-col items-center justify-center relative overflow-hidden">
+                        <div class="text-center mb-3">
+                            <p class="text-xs uppercase tracking-[0.2em] text-goldLight/70">Рекорд зала прямо сейчас</p>
+                            <p id="host-ticker-text" class="text-sm sm:text-base text-gold font-medium mt-1">Ожидаем первых взломщиков...</p>
+                        </div>
+
+                        <!-- Interactive SVG Suitcase with 6 Live Lock Wheels -->
+                        <div class="w-full max-w-[300px]">
+                            <svg viewBox="0 0 360 250" class="w-full h-auto drop-shadow-[0_20px_30px_rgba(0,0,0,0.85)]">
+                                <defs>
+                                    <linearGradient id="hGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                                        <stop offset="0%" stop-color="#f3e5ab"/>
+                                        <stop offset="50%" stop-color="#d4af37"/>
+                                        <stop offset="100%" stop-color="#8c6d14"/>
+                                    </linearGradient>
+                                    <linearGradient id="hLeather" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#14332a"/>
+                                        <stop offset="100%" stop-color="#06120e"/>
+                                    </linearGradient>
+                                </defs>
+                                <!-- Lid Group -->
+                                <g class="suitcase-lid">
+                                    <path d="M135 55 C135 25, 225 25, 225 55" fill="none" stroke="url(#hGold)" stroke-width="10" stroke-linecap="round"/>
+                                    <rect x="28" y="60" width="304" height="56" rx="16" fill="#173c31" stroke="url(#hGold)" stroke-width="2"/>
+                                </g>
+                                <!-- Body -->
+                                <rect x="28" y="68" width="304" height="158" rx="18" fill="url(#hLeather)" stroke="url(#hGold)" stroke-width="2.5"/>
+                                <rect x="78" y="68" width="14" height="158" fill="#091713" stroke="rgba(212,175,55,0.35)" stroke-width="1"/>
+                                <rect x="268" y="68" width="14" height="158" fill="#091713" stroke="rgba(212,175,55,0.35)" stroke-width="1"/>
+                                <!-- Lock Plate -->
+                                <rect x="106" y="106" width="148" height="48" rx="8" fill="#050a08" stroke="url(#hGold)" stroke-width="2.5"/>
+                                <!-- 6 Live Tumbler Indicators -->
+                                <g id="host-tumblers">
+                                    <rect id="ht-0" x="116" y="116" width="17" height="28" rx="3" fill="#122822" stroke="#1d4036" stroke-width="1.5"/>
+                                    <rect id="ht-1" x="138" y="116" width="17" height="28" rx="3" fill="#122822" stroke="#1d4036" stroke-width="1.5"/>
+                                    <rect id="ht-2" x="160" y="116" width="17" height="28" rx="3" fill="#122822" stroke="#1d4036" stroke-width="1.5"/>
+                                    <rect id="ht-3" x="182" y="116" width="17" height="28" rx="3" fill="#122822" stroke="#1d4036" stroke-width="1.5"/>
+                                    <rect id="ht-4" x="204" y="116" width="17" height="28" rx="3" fill="#122822" stroke="#1d4036" stroke-width="1.5"/>
+                                    <rect id="ht-5" x="226" y="116" width="17" height="28" rx="3" fill="#122822" stroke="#1d4036" stroke-width="1.5"/>
+                                </g>
+                            </svg>
+                        </div>
+
+                        <div class="w-full mt-2 flex items-center justify-between text-xs text-pearl/60 px-2">
+                            <span>Прогресс зала</span>
+                            <span id="host-max-digits" class="text-gold font-semibold">0 / 6 цифр</span>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic QR Code Card -->
+                    <div class="glass-panel rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-5">
+                        <div class="bg-white p-2.5 rounded-xl shrink-0 shadow-lg">
+                            <img id="host-qr-img" src="" alt="QR-код для входа гостей" class="w-36 h-36 sm:w-40 sm:h-40 rounded-lg object-contain">
+                        </div>
+                        <div class="text-center sm:text-left space-y-2.5">
+                            <h3 class="font-serif text-xl text-pearl font-semibold">Вход для гостей</h3>
+                            <p class="text-xs text-pearl/65 leading-relaxed">
+                                Наведите камеру телефона на QR-код, чтобы мгновенно подключиться к игре.
+                            </p>
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                                <button id="btn-copy-link" class="text-xs px-3 py-1.5 rounded-lg border border-gold/40 text-gold hover:bg-gold/10 transition">
+                                    Скопировать ссылку
+                                </button>
+                                <span class="text-[11px] text-pearl/40 font-mono">Код: <strong id="host-qr-room-label" class="text-goldLight">------</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Live Players & Real-Time Progress Leaderboard -->
+                <div class="lg:col-span-7 glass-panel rounded-2xl p-5 sm:p-6 flex flex-col">
+                    <div class="flex items-center justify-between border-b border-emeraldBorder/70 pb-4 mb-4">
+                        <div class="flex items-center gap-3">
+                            <h3 class="font-serif text-2xl text-pearl font-semibold">Игроки в зале</h3>
+                            <span id="host-player-count" class="px-2.5 py-0.5 rounded-full bg-gold/20 text-gold border border-gold/30 text-xs font-bold">0</span>
+                        </div>
+                        <span class="text-xs text-pearl/50 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Live
+                        </span>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="host-players-empty" class="flex-1 flex flex-col items-center justify-center py-12 text-center text-pearl/40">
+                        <svg class="w-12 h-12 mb-3 opacity-40" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <p class="text-sm">Пока никто не подключился.</p>
+                        <p class="text-xs mt-1">Покажите QR-код гостям на экране.</p>
+                    </div>
+
+                    <!-- Dynamic Player Progress List -->
+                    <div id="host-players-list" class="space-y-2.5 overflow-y-auto max-h-[460px] pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 3: MOBILE-FIRST PLAYER VIEW          -->
+        <!-- ========================================= -->
+        <section id="view-player" class="hidden max-w-md mx-auto">
+
+            <!-- Step 1: Enter Room Code (if not in URL) & Nickname -->
+            <div id="player-step-join" class="hidden glass-panel rounded-2xl p-6 sm:p-8 shadow-emerald-deep text-center space-y-5 mt-4">
+                <div class="w-14 h-14 mx-auto rounded-full border border-gold/40 bg-emeraldCard flex items-center justify-center text-gold">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="font-serif text-3xl text-pearl font-semibold">Вход в клуб</h2>
+                    <p class="text-xs text-pearl/60 mt-1">Введите свой никнейм, чтобы участвовать в взломе чемоданчика.</p>
+                </div>
+
+                <form id="player-join-form" class="space-y-4 text-left">
+                    <div id="player-room-input-wrapper">
+                        <label for="player-room-input" class="block text-xs uppercase tracking-wider text-goldLight/80 mb-1.5">Код комнаты</label>
+                        <input id="player-room-input" type="text" required maxlength="8" placeholder="Например, AB12CD"
+                            class="w-full rounded-xl bg-obsidian/80 border border-emeraldBorder focus:border-gold px-4 py-3 text-pearl uppercase font-mono tracking-widest outline-none transition">
+                    </div>
+
+                    <div>
+                        <label for="player-nickname-input" class="block text-xs uppercase tracking-wider text-goldLight/80 mb-1.5">Ваш никнейм (или имя)</label>
+                        <input id="player-nickname-input" type="text" required maxlength="20" placeholder="Например, Alex"
+                            class="w-full rounded-xl bg-obsidian/80 border border-emeraldBorder focus:border-gold px-4 py-3 text-pearl text-lg outline-none transition">
+                    </div>
+
+                    <button type="submit" id="btn-player-enter" class="w-full gold-btn font-semibold py-3.5 rounded-xl text-base shadow-gold-glow mt-2">
+                        Войти в игру →
+                    </button>
+                </form>
+            </div>
+
+            <!-- Step 2: Waiting Lobby -->
+            <div id="player-step-waiting" class="hidden glass-panel rounded-2xl p-8 shadow-emerald-deep text-center space-y-6 mt-6">
+                <div class="relative w-24 h-24 mx-auto flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-full border border-gold/40 animate-ping opacity-25"></div>
+                    <div class="w-20 h-20 rounded-full border-2 border-gold/60 bg-emeraldCard flex items-center justify-center animate-pulse-slow">
+                        <svg class="w-9 h-9 text-gold" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-xs uppercase tracking-[0.25em] text-gold mb-2">Вы в зале!</p>
+                    <h2 id="player-waiting-name" class="font-serif text-3xl text-pearl font-semibold">Игрок</h2>
+                    <p class="text-sm text-pearl/65 mt-3 leading-relaxed">
+                        Ожидайте запуска от ведущего.<br>Приготовьте пальцы — скорость решает всё!
+                    </p>
+                </div>
+
+                <div class="pt-4 border-t border-emeraldBorder/60 text-xs text-pearl/40">
+                    Комната: <span id="player-waiting-room" class="font-mono text-goldLight">------</span>
+                </div>
+            </div>
+
+            <!-- Step 3: Active Game (6 Slots + Tactile Keypad) -->
+            <div id="player-step-playing" class="hidden space-y-5 mt-2">
+                <div class="flex items-center justify-between px-1">
+                    <span id="player-active-name" class="text-sm font-medium text-goldLight">Игрок</span>
+                    <span class="text-xs text-pearl/60">Угадано: <strong id="player-progress-label" class="text-gold">0 / 6</strong></span>
+                </div>
+
+                <!-- 6 Combination Lock Slots -->
+                <div id="player-slots-container" class="glass-panel rounded-2xl p-4 sm:p-5">
+                    <div class="grid grid-cols-6 gap-2 sm:gap-2.5">
+                        <div id="pslot-0" class="aspect-[3/4] rounded-xl border-2 border-gold/60 bg-obsidian/90 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-pearl transition-all">•</div>
+                        <div id="pslot-1" class="aspect-[3/4] rounded-xl border border-emeraldBorder bg-obsidian/70 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-pearl/40 transition-all">•</div>
+                        <div id="pslot-2" class="aspect-[3/4] rounded-xl border border-emeraldBorder bg-obsidian/70 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-pearl/40 transition-all">•</div>
+                        <div id="pslot-3" class="aspect-[3/4] rounded-xl border border-emeraldBorder bg-obsidian/70 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-pearl/40 transition-all">•</div>
+                        <div id="pslot-4" class="aspect-[3/4] rounded-xl border border-emeraldBorder bg-obsidian/70 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-pearl/40 transition-all">•</div>
+                        <div id="pslot-5" class="aspect-[3/4] rounded-xl border border-emeraldBorder bg-obsidian/70 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-pearl/40 transition-all">•</div>
+                    </div>
+                    <p id="player-feedback-text" class="text-center text-xs text-pearl/55 mt-3 h-4">Подберите следующую цифру кода</p>
+                </div>
+
+                <!-- Large Tactile Numeric Keypad (0-9) -->
+                <div class="grid grid-cols-3 gap-3 pt-1">
+                    <button type="button" data-digit="1" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">1</button>
+                    <button type="button" data-digit="2" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">2</button>
+                    <button type="button" data-digit="3" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">3</button>
+                    <button type="button" data-digit="4" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">4</button>
+                    <button type="button" data-digit="5" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">5</button>
+                    <button type="button" data-digit="6" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">6</button>
+                    <button type="button" data-digit="7" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">7</button>
+                    <button type="button" data-digit="8" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">8</button>
+                    <button type="button" data-digit="9" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">9</button>
+                    <div class="h-16 flex items-center justify-center text-[11px] uppercase tracking-wider text-gold/50">Сброс при ошибке</div>
+                    <button type="button" data-digit="0" class="keypad-btn h-16 sm:h-18 rounded-2xl glass-panel border border-emeraldBorder/90 text-2xl font-serif font-semibold text-pearl flex items-center justify-center shadow-lg">0</button>
+                    <div class="h-16 flex items-center justify-center">
+                        <span class="w-2 h-2 rounded-full bg-gold/40"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: Finished / Winner Screen -->
+            <div id="player-step-finished" class="hidden glass-panel rounded-2xl p-8 shadow-gold-strong border-gold/60 text-center space-y-5 mt-6">
+                <div id="player-finish-icon" class="w-20 h-20 mx-auto rounded-full border-2 border-gold bg-gold/15 flex items-center justify-center text-gold">
+                    <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <h2 id="player-finish-title" class="font-serif text-3xl text-gold font-bold">ВЫ ВЗЛОМАЛИ ЧЕМОДАН!</h2>
+                <p id="player-finish-subtitle" class="text-sm text-pearl/75 leading-relaxed">Подойдите к ведущему за главным призом!</p>
+                <div class="pt-4 border-t border-emeraldBorder/60">
+                    <p class="text-xs text-pearl/50">Победитель раунда:</p>
+                    <p id="player-finish-winner" class="font-serif text-xl text-pearl mt-1">—</p>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Firebase & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ============================================================
+        // 1. Web Audio API Synthesizer (No external sound URLs needed)
+        // ============================================================
+        let isMuted = false;
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+            try {
+                ensureAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'correct') {
+                    // Elegant gold chime
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(660, now);
+                    osc.frequency.exponentialRampToValueAtTime(990, now + 0.08);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (type === 'wrong') {
+                    // Low dull buzz
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.linearRampToValueAtTime(95, now + 0.2);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'win') {
+                    // Triumphant chord arpeggio
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + i * 0.09);
+                        g.gain.setValueAtTime(0.15, now + i * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.6);
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.start(now + i * 0.09);
+                        o.stop(now + i * 0.09 + 0.6);
+                    });
+                }
+            } catch (e) {
+                console.warn('Audio error:', e);
+            }
+        }
+
+        // Mute button handler
+        document.getElementById('mute-toggle-btn').addEventListener('click', () => {
+            isMuted = !isMuted;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', isMuted);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', !isMuted);
+        });
+
+        // ============================================================
+        // 2. Toast Helper (Replaces alert/confirm)
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const borderColor = type === 'error' ? 'border-rose-500/60' : type === 'success' ? 'border-emerald-400/60' : 'border-gold/50';
+            toast.className = `pointer-events-auto glass-panel border ${borderColor} text-pearl text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg transition-all duration-300 opacity-0 translate-y-[-8px]`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-[-8px]');
+            });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-8px]');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ============================================================
+        // 3. Firebase Initialization (Environment Globals + Rules)
+        // ============================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'secret-suitcase-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                showToast('Конфигурация базы данных не найдена.', 'error');
+                return false;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                return true;
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                showToast('Ошибка подключения к серверу игры.', 'error');
+                return false;
+            }
+        }
+
+        // Strict public path helper per rules
+        function getRoomRef(roomId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'suitcase_rooms', roomId);
+        }
+        function getPlayersColRef(roomId) {
+            return collection(db, 'artifacts', appId, 'public', 'data', `suitcase_players_${roomId}`);
+        }
+        function getPlayerDocRef(roomId, playerId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', `suitcase_players_${roomId}`, playerId);
+        }
+
+        // ============================================================
+        // 4. App State & Routing
+        // ============================================================
+        const params = new URLSearchParams(window.location.search);
+        let currentRole = params.get('role') || 'landing'; // 'landing' | 'host' | 'player'
+        let currentRoomId = (params.get('room') || '').toUpperCase().trim();
+
+        let roomData = null;
+        let unsubscribeRoom = null;
+        let unsubscribePlayers = null;
+
+        // Player state
+        let playerId = null;
+        let playerNickname = '';
+        let playerCurrentIndex = 0; // 0..6
+        let playerMaxDigits = 0;
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function switchView(viewName) {
+            document.getElementById('view-landing').classList.toggle('hidden', viewName !== 'landing');
+            document.getElementById('view-host').classList.toggle('hidden', viewName !== 'host');
+            document.getElementById('view-player').classList.toggle('hidden', viewName !== 'player');
+        }
+
+        function formatDuration(ms) {
+            if (!ms || ms < 0) return '—';
+            const totalSec = Math.floor(ms / 1000);
+            const min = Math.floor(totalSec / 60);
+            const sec = totalSec % 60;
+            return `${min} мин ${sec.toString().padStart(2, '0')} сек`;
+        }
+
+        // ============================================================
+        // 5. Landing View Handlers
+        // ============================================================
+        document.getElementById('toggle-code-visibility').addEventListener('click', () => {
+            const input = document.getElementById('input-secret-code');
+            input.type = input.type === 'password' ? 'text' : 'password';
+        });
+
+        document.getElementById('generate-random-code').addEventListener('click', () => {
+            const rand = Math.floor(100000 + Math.random() * 900000).toString();
+            const input = document.getElementById('input-secret-code');
+            input.value = rand;
+            input.type = 'text';
+            showToast(`Сгенерирован код: ${rand}`);
+        });
+
+        document.getElementById('btn-open-guest-join').addEventListener('click', () => {
+            currentRole = 'player';
+            switchView('player');
+            showPlayerStep('join');
+        });
+
+        document.getElementById('create-game-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast('Ожидаем подключения к серверу...', 'error');
+                return;
+            }
+
+            const eventName = document.getElementById('input-event-name').value.trim() || 'Secret Club';
+            const prize = document.getElementById('input-prize').value.trim() || 'Секретный приз вечера';
+            const secretCode = document.getElementById('input-secret-code').value.trim();
+
+            if (!/^\d{6}$/.test(secretCode)) {
+                showToast('Секретный код должен состоять ровно из 6 цифр!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-create-game');
+            btn.disabled = true;
+            btn.classList.add('opacity-70');
+
+            try {
+                const roomId = generateRoomCode();
+                await setDoc(getRoomRef(roomId), {
+                    roomId,
+                    eventName,
+                    prize,
+                    secretCode,
+                    status: 'waiting', // 'waiting' | 'playing' | 'finished'
+                    winnerId: null,
+                    winnerName: null,
+                    startedAt: null,
+                    wonAt: null,
+                    prizeRevealed: false,
+                    hostUid: currentUser.uid,
+                    createdAt: Date.now()
+                });
+
+                currentRoomId = roomId;
+                currentRole = 'host';
+                const newUrl = `${window.location.pathname}?role=host&room=${roomId}`;
+                window.history.replaceState({}, '', newUrl);
+                enterHostView(roomId);
+                showToast('Игра создана! Покажите QR-код гостям.', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Не удалось создать игру.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-70');
+            }
+        });
+
+        // ============================================================
+        // 6. Host Dashboard Logic
+        // ============================================================
+        function enterHostView(roomId) {
+            switchView('host');
+            document.getElementById('host-room-code').textContent = roomId;
+            document.getElementById('host-qr-room-label').textContent = roomId;
+
+            const joinUrl = `${window.location.origin}${window.location.pathname}?role=player&room=${roomId}`;
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=6&data=${encodeURIComponent(joinUrl)}`;
+            document.getElementById('host-qr-img').src = qrUrl;
+
+            document.getElementById('btn-copy-link').onclick = () => {
+                const dummy = document.createElement('textarea');
+                dummy.value = joinUrl;
+                document.body.appendChild(dummy);
+                dummy.select();
+                document.execCommand('copy');
+                dummy.remove();
+                showToast('Ссылка для гостей скопирована!', 'success');
+            };
+
+            if (unsubscribeRoom) unsubscribeRoom();
+            if (unsubscribePlayers) unsubscribePlayers();
+
+            // Listen to Room Document
+            unsubscribeRoom = onSnapshot(getRoomRef(roomId), (snap) => {
+                if (!snap.exists()) {
+                    showToast('Комната не найдена.', 'error');
+                    return;
+                }
+                const prevStatus = roomData?.status;
+                roomData = snap.data();
+                renderHostRoomState();
+
+                if (prevStatus === 'playing' && roomData.status === 'finished') {
+                    playSound('win');
+                    triggerConfetti();
+                }
+            }, (err) => console.error('Host room snapshot error:', err));
+
+            // Listen to Players Collection
+            unsubscribePlayers = onSnapshot(getPlayersColRef(roomId), (snap) => {
+                const players = [];
+                snap.forEach((docSnap) => {
+                    players.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // Sort in JS memory: highest currentDigits, then maxDigits, then nickname
+                players.sort((a, b) => {
+                    if ((b.currentDigits || 0) !== (a.currentDigits || 0)) {
+                        return (b.currentDigits || 0) - (a.currentDigits || 0);
+                    }
+                    if ((b.maxDigits || 0) !== (a.maxDigits || 0)) {
+                        return (b.maxDigits || 0) - (a.maxDigits || 0);
+                    }
+                    return (a.joinedAt || 0) - (b.joinedAt || 0);
+                });
+                renderHostPlayers(players);
+            }, (err) => console.error('Host players snapshot error:', err));
+        }
+
+        function renderHostRoomState() {
+            if (!roomData) return;
+            document.getElementById('host-event-title').textContent = roomData.eventName || 'Secret Club';
+            document.getElementById('host-prize-text').textContent = roomData.prize || 'Секретный приз';
+
+            const badge = document.getElementById('host-status-badge');
+            const startBtn = document.getElementById('btn-host-start');
+            const winnerBanner = document.getElementById('host-winner-banner');
+            const suitcaseCard = document.getElementById('host-suitcase-card');
+            const prizeBox = document.getElementById('host-prize-box');
+
+            prizeBox.classList.toggle('hidden', !roomData.prizeRevealed);
+
+            if (roomData.status === 'waiting') {
+                badge.textContent = 'Ожидание гостей';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30';
+                startBtn.disabled = false;
+                startBtn.classList.remove('opacity-50');
+                winnerBanner.classList.add('hidden');
+                suitcaseCard.classList.remove('suitcase-unlocked');
+            } else if (roomData.status === 'playing') {
+                badge.textContent = 'Идет взлом!';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+                startBtn.disabled = true;
+                startBtn.classList.add('opacity-50');
+                winnerBanner.classList.add('hidden');
+                suitcaseCard.classList.remove('suitcase-unlocked');
+            } else if (roomData.status === 'finished') {
+                badge.textContent = 'Замок взломан';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-gold/25 text-gold border border-gold/50';
+                startBtn.disabled = true;
+                startBtn.classList.add('opacity-50');
+                winnerBanner.classList.remove('hidden');
+                suitcaseCard.classList.add('suitcase-unlocked');
+
+                document.getElementById('host-winner-name').textContent = roomData.winnerName || 'Неизвестный агент';
+                document.getElementById('host-winner-code').textContent = roomData.secretCode || '------';
+                const elapsed = roomData.wonAt && roomData.startedAt ? roomData.wonAt - roomData.startedAt : 0;
+                document.getElementById('host-winner-time').textContent = elapsed > 0 ? `Время взлома: ${formatDuration(elapsed)}` : 'Замок открыт!';
+            }
+        }
+
+        function renderHostPlayers(players) {
+            document.getElementById('host-player-count').textContent = players.length;
+            const emptyEl = document.getElementById('host-players-empty');
+            const listEl = document.getElementById('host-players-list');
+
+            if (players.length === 0) {
+                emptyEl.classList.remove('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            // Update suitcase SVG tumblers with max progress in hall
+            let bestPlayer = players[0];
+            let maxHallDigits = bestPlayer ? Math.max(bestPlayer.currentDigits || 0, bestPlayer.maxDigits || 0) : 0;
+            if (roomData?.status === 'finished') maxHallDigits = 6;
+
+            document.getElementById('host-max-digits').textContent = `${maxHallDigits} / 6 цифр`;
+            if (maxHallDigits > 0 && bestPlayer) {
+                document.getElementById('host-ticker-text').textContent = `Игрок ${bestPlayer.nickname} — ${maxHallDigits} из 6 цифр!`;
+            } else {
+                document.getElementById('host-ticker-text').textContent = 'Ожидаем первых взломщиков...';
+            }
+
+            for (let i = 0; i < 6; i++) {
+                const rect = document.getElementById(`ht-${i}`);
+                if (!rect) continue;
+                if (i < maxHallDigits) {
+                    rect.setAttribute('fill', '#d4af37');
+                    rect.setAttribute('stroke', '#f3e5ab');
+                } else {
+                    rect.setAttribute('fill', '#122822');
+                    rect.setAttribute('stroke', '#1d4036');
+                }
+            }
+
+            listEl.innerHTML = players.map((p, idx) => {
+                const cur = p.currentDigits || 0;
+                const max = p.maxDigits || 0;
+                const isWinner = roomData?.winnerId === p.id;
+                const pct = Math.round((cur / 6) * 100);
+                const rankBadge = idx === 0 && cur > 0 ? '👑' : `#${idx + 1}`;
+
+                const dots = Array.from({ length: 6 }, (_, i) => {
+                    const active = i < cur;
+                    return `<span class="w-3 h-3 rounded-sm transition-all ${active ? 'bg-gold shadow-[0_0_8px_rgba(212,175,55,0.8)]' : 'bg-obsidian border border-emeraldBorder'}"></span>`;
+                }).join('');
+
+                return `
+                    <div class="rounded-xl p-3.5 bg-obsidian/65 border ${isWinner ? 'border-gold shadow-gold-glow' : 'border-emeraldBorder/70'} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-all">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-mono text-pearl/50 w-6 text-center">${rankBadge}</span>
+                            <div>
+                                <div class="font-medium text-pearl text-sm sm:text-base flex items-center gap-2">
+                                    ${escapeHtml(p.nickname || 'Гость')}
+                                    ${isWinner ? '<span class="text-[10px] px-2 py-0.5 rounded bg-gold/25 text-gold uppercase">Победитель</span>' : ''}
+                                </div>
+                                <div class="text-[11px] text-pearl/45">Рекорд: ${max}/6 • Попыток: ${p.attempts || 0}</div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 self-end sm:self-center">
+                            <div class="flex items-center gap-1">${dots}</div>
+                            <span class="font-mono text-sm font-bold ${cur > 0 ? 'text-gold' : 'text-pearl/40'} w-8 text-right">${cur}/6</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        // Host Control Actions
+        document.getElementById('btn-host-start').addEventListener('click', async () => {
+            if (!currentRoomId || !currentUser) return;
+            await updateDoc(getRoomRef(currentRoomId), {
+                status: 'playing',
+                startedAt: Date.now(),
+                winnerId: null,
+                winnerName: null,
+                wonAt: null
+            });
+            showToast('Игра началась! Участники могут вводить код.', 'success');
+        });
+
+        document.getElementById('btn-host-reset').addEventListener('click', async () => {
+            if (!currentRoomId || !currentUser) return;
+            await updateDoc(getRoomRef(currentRoomId), {
+                status: 'waiting',
+                startedAt: null,
+                winnerId: null,
+                winnerName: null,
+                wonAt: null,
+                prizeRevealed: false
+            });
+            showToast('Раунд сброшен. Можно запускать снова.', 'info');
+        });
+
+        document.getElementById('btn-host-reveal-prize').addEventListener('click', async () => {
+            if (!currentRoomId || !roomData || !currentUser) return;
+            await updateDoc(getRoomRef(currentRoomId), {
+                prizeRevealed: !roomData.prizeRevealed
+            });
+        });
+
+        function triggerConfetti() {
+            if (typeof confetti !== 'function') return;
+            const end = Date.now() + 2800;
+            const colors = ['#d4af37', '#f3e5ab', '#10b981', '#ffffff'];
+            (function frame() {
+                confetti({
+                    particleCount: 4,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors
+                });
+                confetti({
+                    particleCount: 4,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors
+                });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            })();
+        }
+
+        // ============================================================
+        // 7. Player View Logic (Mobile-First)
+        // ============================================================
+        function showPlayerStep(step) {
+            document.getElementById('player-step-join').classList.toggle('hidden', step !== 'join');
+            document.getElementById('player-step-waiting').classList.toggle('hidden', step !== 'waiting');
+            document.getElementById('player-step-playing').classList.toggle('hidden', step !== 'playing');
+            document.getElementById('player-step-finished').classList.toggle('hidden', step !== 'finished');
+        }
+
+        function enterPlayerView(roomId) {
+            switchView('player');
+            showPlayerStep('join');
+            if (roomId) {
+                document.getElementById('player-room-input').value = roomId;
+                document.getElementById('player-room-input-wrapper').classList.add('hidden');
+            }
+        }
+
+        document.getElementById('player-join-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast('Ожидаем подключения...', 'error');
+                return;
+            }
+            const rId = document.getElementById('player-room-input').value.toUpperCase().trim();
+            const nick = document.getElementById('player-nickname-input').value.trim();
+
+            if (!rId || !nick) {
+                showToast('Введите код комнаты и никнейм.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-player-enter');
+            btn.disabled = true;
+
+            try {
+                const snap = await getDoc(getRoomRef(rId));
+                if (!snap.exists()) {
+                    showToast('Комната с таким кодом не найдена.', 'error');
+                    btn.disabled = false;
+                    return;
+                }
+
+                currentRoomId = rId;
+                playerId = currentUser.uid;
+                playerNickname = nick;
+                playerCurrentIndex = 0;
+                playerMaxDigits = 0;
+
+                await setDoc(getPlayerDocRef(rId, playerId), {
+                    nickname: nick,
+                    currentDigits: 0,
+                    maxDigits: 0,
+                    attempts: 0,
+                    joinedAt: Date.now()
+                });
+
+                document.getElementById('player-waiting-name').textContent = nick;
+                document.getElementById('player-waiting-room').textContent = rId;
+                document.getElementById('player-active-name').textContent = nick;
+
+                listenToRoomAsPlayer(rId);
+            } catch (err) {
+                console.error(err);
+                showToast('Ошибка при входе в комнату.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        function listenToRoomAsPlayer(roomId) {
+            if (unsubscribeRoom) unsubscribeRoom();
+            unsubscribeRoom = onSnapshot(getRoomRef(roomId), (snap) => {
+                if (!snap.exists()) return;
+                const prevStatus = roomData?.status;
+                roomData = snap.data();
+
+                if (roomData.status === 'waiting') {
+                    playerCurrentIndex = 0;
+                    updatePlayerSlotsUI();
+                    showPlayerStep('waiting');
+                } else if (roomData.status === 'playing') {
+                    if (prevStatus !== 'playing') {
+                        playerCurrentIndex = 0;
+                        updatePlayerSlotsUI();
+                        ensureAudio();
+                    }
+                    showPlayerStep('playing');
+                } else if (roomData.status === 'finished') {
+                    showPlayerStep('finished');
+                    const iWon = roomData.winnerId === playerId;
+                    const titleEl = document.getElementById('player-finish-title');
+                    const subEl = document.getElementById('player-finish-subtitle');
+                    document.getElementById('player-finish-winner').textContent = roomData.winnerName || '—';
+
+                    if (iWon) {
+                        titleEl.textContent = 'ВЫ ВЗЛОМАЛИ ЧЕМОДАН!';
+                        titleEl.className = 'font-serif text-3xl text-gold font-bold';
+                        subEl.textContent = 'Поздравляем! Подойдите к ведущему за главным призом!';
+                        playSound('win');
+                        triggerConfetti();
+                    } else {
+                        titleEl.textContent = 'ЗАМОК УЖЕ ОТКРЫТ';
+                        titleEl.className = 'font-serif text-3xl text-pearl font-bold';
+                        subEl.textContent = 'В следующий раз повезёт именно вам!';
+                    }
+                }
+            }, (err) => console.error('Player room snapshot error:', err));
+        }
+
+        function updatePlayerSlotsUI(errorShake = false) {
+            const secret = roomData?.secretCode || '';
+            document.getElementById('player-progress-label').textContent = `${playerCurrentIndex} / 6`;
+
+            for (let i = 0; i < 6; i++) {
+                const slot = document.getElementById(`pslot-${i}`);
+                if (!slot) continue;
+
+                if (i < playerCurrentIndex) {
+                    slot.textContent = secret[i] || '•';
+                    slot.className = 'aspect-[3/4] rounded-xl border-2 border-emerald-400 bg-emerald-500/20 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-goldLight animate-pop shadow-[0_0_15px_rgba(16,185,129,0.25)]';
+                } else if (i === playerCurrentIndex) {
+                    slot.textContent = '•';
+                    slot.className = 'aspect-[3/4] rounded-xl border-2 border-gold bg-obsidian/90 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-gold';
+                } else {
+                    slot.textContent = '•';
+                    slot.className = 'aspect-[3/4] rounded-xl border border-emeraldBorder bg-obsidian/70 flex items-center justify-center font-mono text-2xl sm:text-3xl font-bold text-pearl/30';
+                }
+            }
+
+            if (errorShake) {
+                const container = document.getElementById('player-slots-container');
+                container.classList.remove('animate-shake');
+                void container.offsetWidth; // trigger reflow
+                container.classList.add('animate-shake');
+            }
+        }
+
+        // Tactile Keypad Click Handler
+        let attemptsCount = 0;
+        document.querySelectorAll('.keypad-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                if (!roomData || roomData.status !== 'playing' || !playerId || !currentUser) return;
+                const digit = btn.getAttribute('data-digit');
+                const expectedDigit = roomData.secretCode[playerCurrentIndex];
+                const feedbackEl = document.getElementById('player-feedback-text');
+
+                if (digit === expectedDigit) {
+                    // CORRECT DIGIT
+                    playerCurrentIndex++;
+                    if (playerCurrentIndex > playerMaxDigits) playerMaxDigits = playerCurrentIndex;
+                    playSound('correct');
+                    if (navigator.vibrate) navigator.vibrate(25);
+
+                    feedbackEl.textContent = playerCurrentIndex === 6 ? 'ЗАМОК ОТКРЫТ!' : 'Верно! Продолжайте...';
+                    feedbackEl.className = 'text-center text-xs text-emerald-300 font-medium mt-3 h-4';
+                    updatePlayerSlotsUI(false);
+
+                    // Sync progress immediately
+                    updateDoc(getPlayerDocRef(currentRoomId, playerId), {
+                        currentDigits: playerCurrentIndex,
+                        maxDigits: playerMaxDigits,
+                        attempts: attemptsCount
+                    }).catch(console.error);
+
+                    // Check Win Condition
+                    if (playerCurrentIndex === 6) {
+                        await updateDoc(getRoomRef(currentRoomId), {
+                            status: 'finished',
+                            winnerId: playerId,
+                            winnerName: playerNickname,
+                            wonAt: Date.now()
+                        });
+                    }
+                } else {
+                    // WRONG DIGIT -> Reset all to 0
+                    attemptsCount++;
+                    playerCurrentIndex = 0;
+                    playSound('wrong');
+                    if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+
+                    feedbackEl.textContent = 'Ошибка! Код сброшен — начните сначала.';
+                    feedbackEl.className = 'text-center text-xs text-rose-400 font-medium mt-3 h-4';
+                    updatePlayerSlotsUI(true);
+
+                    // Sync reset
+                    updateDoc(getPlayerDocRef(currentRoomId, playerId), {
+                        currentDigits: 0,
+                        maxDigits: playerMaxDigits,
+                        attempts: attemptsCount
+                    }).catch(console.error);
+                }
+            });
+        });
+
+        // ============================================================
+        // 8. Boot Application
+        // ============================================================
+        (async function bootstrap() {
+            const ok = await initFirebase();
+            if (!ok) {
+                switchView('landing');
+                return;
+            }
+
+            if (currentRole === 'host' && currentRoomId) {
+                enterHostView(currentRoomId);
+            } else if (currentRole === 'player') {
+                enterPlayerView(currentRoomId);
+            } else {
+                switchView('landing');
+            }
+        })();
+    </script>
+</body>
+</html>
